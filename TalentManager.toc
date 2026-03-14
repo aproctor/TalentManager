@@ -1,0 +1,8 @@
+## Interface: 120001
+## Title: Talent Manager
+## Notes: Stores the last activated talent preset per character
+## Author: Adam Proctor
+## Version: 1.0
+## SavedVariablesPerCharacter: TalentManagerDB
+
+TalentManager.lua
