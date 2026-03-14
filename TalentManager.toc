@@ -4,5 +4,6 @@
 ## Author: Adam Proctor
 ## Version: 1.0
 ## SavedVariablesPerCharacter: TalentManagerDB
+## SavedVariables: TalentManagerGlobalDB
 
 TalentManager.lua
