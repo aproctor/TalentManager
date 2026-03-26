@@ -1,4 +1,4 @@
-
+local lastEvent = "none"
 if not TalentManagerDB then
     TalentManagerDB = {}
 end
@@ -14,8 +14,6 @@ if not TalentManagerGlobalDB then
 end
 
 -- Options panel
-
--- Options panel (Dragonflight+ API with fallback)
 local function TalentManager_CreateOptionsPanel()
     local panel = CreateFrame("Frame", "TalentManagerOptionsPanel", UIParent)
     panel.name = "Talent Manager"
@@ -135,6 +133,10 @@ local function TalentManager_PlayerInfoText()
     local class_color = RAID_CLASS_COLORS[select(2, UnitClass("player"))] or {r=1,g=1,b=1}
     local color_string = string.format("|cff%02x%02x%02x", class_color.r*255, class_color.g*255, class_color.b*255)
     local _, spec_name = GetSpecializationInfo(GetSpecialization())
+    if not spec_name then
+        print("TalentManager - Unknown Spec [".. lastEvent.. "]")
+        spec_name = "Unknown"
+    end
     local name = UnitName("player") or "Player"
     return color_string .. name .. " - " .. spec_name
 end
@@ -163,9 +165,64 @@ TalentManager_LabelFrame:RegisterEvent("PLAYER_UPDATE_RESTING")
 TalentManager_LabelFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 TalentManager_LabelFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
 TalentManager_LabelFrame:RegisterEvent("SPELLS_CHANGED")
+TalentManager_LabelFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+TalentManager_LabelFrame:RegisterEvent("PLAYER_TALENT_UPDATE")
 TalentManager_LabelFrame:SetScript("OnEvent", function(self, event, ...)
+    lastEvent = event
     TalentManager_UpdateLabel()
+    if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "PLAYER_TALENT_UPDATE" then
+        TalentManager_CheckInstanceSpecAlert()
+    end
 end)
+
+-- Popup alert for incorrect spec
+local TalentManager_AlertFrame = CreateFrame("Frame", "TalentManagerAlertFrame", UIParent, "BackdropTemplate")
+TalentManager_AlertFrame:SetSize(800, 120)
+TalentManager_AlertFrame:SetBackdrop({bgFile = "Interface/Tooltips/UI-Tooltip-Background", edgeFile = "Interface/Tooltips/UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 }})
+TalentManager_AlertFrame:SetBackdropColor(0, 0, 0, 0.85)
+TalentManager_AlertFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+TalentManager_AlertFrame:Hide()
+
+TalentManager_AlertFrame.text = TalentManager_AlertFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+TalentManager_AlertFrame.text:SetPoint("TOP", TalentManager_AlertFrame, "TOP", 0, -24)
+TalentManager_AlertFrame.text:SetText("Warning!\n You are not currently using the correct spec for this instance")
+
+local okButton = CreateFrame("Button", nil, TalentManager_AlertFrame, "UIPanelButtonTemplate")
+okButton:SetSize(80, 24)
+okButton:SetPoint("BOTTOM", TalentManager_AlertFrame, "BOTTOM", 0, 16)
+okButton:SetText("OK")
+okButton:SetScript("OnClick", function()
+    TalentManager_AlertFrame:Hide()
+end)
+local function TalentManager_ShowAlert()
+    TalentManager_AlertFrame:Show()
+end
+
+local function TalentManager_HideAlert()
+    TalentManager_AlertFrame:Hide()
+end
+
+-- Check instance and spec for alert
+function TalentManager_CheckInstanceSpecAlert()
+    local inInstance, instanceType = IsInInstance()
+    if not inInstance then
+        TalentManager_HideAlert()
+        return
+    end
+    local _, _, difficulty, _, _, _, _, _ = GetInstanceInfo()
+    local loadoutName = TalentManager_GetLastLoadout() or ""
+    local requiredString = nil
+    if instanceType == "raid" then
+        requiredString = "Raid"
+    elseif instanceType == "party" and (difficulty == 8 or difficulty == 23 or difficulty == 2 or difficulty == 1) then
+        requiredString = "M+"
+    end
+    if requiredString and not string.find(loadoutName, requiredString) then
+        TalentManager_ShowAlert()
+    else
+        TalentManager_HideAlert()
+    end
+end
 
 -- Initial update after login
 C_Timer.After(2, TalentManager_UpdateLabel)
