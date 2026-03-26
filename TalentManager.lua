@@ -167,11 +167,6 @@ TalentManager_LabelFrame:SetScript("OnEvent", function(self, event, ...)
     TalentManager_UpdateLabel()
 end)
 
--- Optionally update on config change (if available)
--- if C_ClassTalents and C_ClassTalents.GetLastSelectedSavedConfigID then
---     hooksecurefunc(C_ClassTalents, "SetLastSelectedSavedConfigID", TalentManager_UpdateLabel)
--- end
-
 -- Initial update after login
 C_Timer.After(2, TalentManager_UpdateLabel)
 
