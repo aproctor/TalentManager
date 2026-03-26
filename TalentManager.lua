@@ -9,8 +9,18 @@ if not TalentManagerGlobalDB then
             showEnumerator = "rested", -- "always" or "rested"
             offsetX = 10,
             offsetY = -10,
+            requiredStringRaid = "Raid",
+            requiredStringDungeon = "M+",
         }
     }
+else
+    -- Add new options if missing (for upgrades)
+    if not TalentManagerGlobalDB.options.requiredStringRaid then
+        TalentManagerGlobalDB.options.requiredStringRaid = "Raid"
+    end
+    if not TalentManagerGlobalDB.options.requiredStringDungeon then
+        TalentManagerGlobalDB.options.requiredStringDungeon = "M+"
+    end
 end
 
 -- Options panel
@@ -88,6 +98,43 @@ local function TalentManager_CreateOptionsPanel()
     offsetYBox:SetScript("OnEnterPressed", function(self)
         local val = tonumber(self:GetText()) or 0
         TalentManagerGlobalDB.options.offsetY = val
+        self:ClearFocus()
+    end)
+
+
+    -- Required String for Raid
+    local raidStringLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    raidStringLabel:SetPoint("TOPLEFT", offsetYLabel, "BOTTOMLEFT", 0, -32)
+    raidStringLabel:SetText("Required match for Raids:")
+    local raidStringBox = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    raidStringBox:SetSize(120, 20)
+    raidStringBox:SetPoint("LEFT", raidStringLabel, "RIGHT", 10, 0)
+    raidStringBox:SetAutoFocus(false)
+    raidStringBox:SetText(TalentManagerGlobalDB.options.requiredStringRaid or "Raid")
+    raidStringBox:SetMaxLetters(32)
+    local function updateRaidStringBox()
+        TalentManagerGlobalDB.options.requiredStringRaid = raidStringBox:GetText()
+    end
+    raidStringBox:SetScript("OnTextChanged", updateRaidStringBox)
+    raidStringBox:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+    end)
+
+    -- Required String for Dungeon
+    local dungeonStringLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    dungeonStringLabel:SetPoint("TOPLEFT", raidStringLabel, "BOTTOMLEFT", 0, -16)
+    dungeonStringLabel:SetText("Required match for Dungeons:")
+    local dungeonStringBox = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    dungeonStringBox:SetSize(120, 20)
+    dungeonStringBox:SetPoint("LEFT", dungeonStringLabel, "RIGHT", 10, 0)
+    dungeonStringBox:SetAutoFocus(false)
+    dungeonStringBox:SetText(TalentManagerGlobalDB.options.requiredStringDungeon or "M+")
+    dungeonStringBox:SetMaxLetters(32)
+    local function updateDungeonStringBox()
+        TalentManagerGlobalDB.options.requiredStringDungeon = dungeonStringBox:GetText()
+    end
+    dungeonStringBox:SetScript("OnTextChanged", updateDungeonStringBox)
+    dungeonStringBox:SetScript("OnEnterPressed", function(self)
         self:ClearFocus()
     end)
 
@@ -211,13 +258,17 @@ function TalentManager_CheckInstanceSpecAlert()
     end
     local _, _, difficulty, _, _, _, _, _ = GetInstanceInfo()
     local loadoutName = TalentManager_GetLastLoadout() or ""
-    local requiredString = nil
+    local requiredString = ""
     if instanceType == "raid" then
-        requiredString = "Raid"
+        requiredString = TalentManagerGlobalDB.options.requiredStringRaid or "Raid"
     elseif instanceType == "party" and (difficulty == 8 or difficulty == 23 or difficulty == 2 or difficulty == 1) then
-        requiredString = "M+"
+        requiredString = TalentManagerGlobalDB.options.requiredStringDungeon or "M+"
     end
-    if requiredString and not string.find(loadoutName, requiredString) then
+
+    -- strip requiredString of spaces for more leniency
+    requiredString = requiredString:gsub("%s+", "")
+
+    if requiredString ~= "" and not string.find(loadoutName, requiredString) then
         TalentManager_ShowAlert()
     else
         TalentManager_HideAlert()
