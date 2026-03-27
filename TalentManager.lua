@@ -32,10 +32,10 @@ local function TalentManager_CreateOptionsPanel()
     title:SetPoint("TOPLEFT", 16, -16)
     title:SetText("Talent Manager Options")
 
-    -- Show Enumerator Dropdown
+    -- Show Talent Label Dropdown
     local showEnumLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     showEnumLabel:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -16)
-    showEnumLabel:SetText("Show Enumerator:")
+    showEnumLabel:SetText("Show Talent Label:")
 
     local showEnumDropdown = CreateFrame("Frame", "TalentManagerShowEnumDropdown", panel, "UIDropDownMenuTemplate")
     showEnumDropdown:SetPoint("LEFT", showEnumLabel, "RIGHT", 10, 0)
