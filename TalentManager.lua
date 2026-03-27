@@ -1,4 +1,5 @@
 local lastEvent = "none"
+
 if not TalentManagerDB then
     TalentManagerDB = {}
 end
@@ -181,7 +182,7 @@ local function TalentManager_PlayerInfoText()
     local color_string = string.format("|cff%02x%02x%02x", class_color.r*255, class_color.g*255, class_color.b*255)
     local _, spec_name = GetSpecializationInfo(GetSpecialization())
     if not spec_name then
-        print("TalentManager - Unknown Spec [".. lastEvent.. "]")
+        -- print("TalentManager - Unknown Spec [".. lastEvent.. "]")
         spec_name = "Unknown"
     end
     local name = UnitName("player") or "Player"
@@ -189,7 +190,15 @@ local function TalentManager_PlayerInfoText()
 end
 
 
+local lastUpdateTime = 0
 local function TalentManager_UpdateLabel()
+    local now = GetTime and GetTime() or 0
+    if now - lastUpdateTime < 0.5 then
+        -- print("Talent Manager: Skipping update to prevent spam [".. lastEvent .. "]")
+        return
+    end
+    -- print("Talent Manager: Updating label [".. lastEvent .. "]")
+    lastUpdateTime = now
     local opts = TalentManagerGlobalDB.options
     local show = false
     if opts.showEnumerator == "always" then
@@ -201,6 +210,7 @@ local function TalentManager_UpdateLabel()
         local name = TalentManager_GetLastLoadout()
         local playerName = TalentManager_PlayerInfoText()
         TalentManager_LabelFrame.text:SetText(playerName .. " - " .. name .. "|r")
+        -- print("Talent Manager: Show label with loadout '" .. name .. "' [".. lastEvent .. "]")
         UpdateLabelFramePosition()
         TalentManager_LabelFrame:Show()
     else
@@ -209,17 +219,16 @@ local function TalentManager_UpdateLabel()
 end
 
 TalentManager_LabelFrame:RegisterEvent("PLAYER_UPDATE_RESTING")
-TalentManager_LabelFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+-- TalentManager_LabelFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 TalentManager_LabelFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
 TalentManager_LabelFrame:RegisterEvent("SPELLS_CHANGED")
 TalentManager_LabelFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
-TalentManager_LabelFrame:RegisterEvent("PLAYER_TALENT_UPDATE")
+-- TalentManager_LabelFrame:RegisterEvent("PLAYER_TALENT_UPDATE")
 TalentManager_LabelFrame:SetScript("OnEvent", function(self, event, ...)
     lastEvent = event
+    -- print("Talent Manager: Event triggered - " .. event)
     TalentManager_UpdateLabel()
-    if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "PLAYER_TALENT_UPDATE" then
-        TalentManager_CheckInstanceSpecAlert()
-    end
+    TalentManager_CheckInstanceSpecAlert()
 end)
 
 -- Popup alert for incorrect spec
@@ -250,13 +259,25 @@ local function TalentManager_HideAlert()
 end
 
 -- Check instance and spec for alert
+local lastTalentCheck = 0
+local lastInstance = ""
 function TalentManager_CheckInstanceSpecAlert()
     local inInstance, instanceType = IsInInstance()
     if not inInstance then
+        -- print("Talent Manager: Not in instance, hiding alert if shown [".. lastInstance .. "]")
+        lastInstance = ""
         TalentManager_HideAlert()
         return
     end
-    local _, _, difficulty, _, _, _, _, _ = GetInstanceInfo()
+    local instanceName, _, difficulty, _, _, _, _, _ = GetInstanceInfo()
+    -- print("Talent Manager: current instance: " .. instanceName .. " (type: " .. instanceType .. ", difficulty: " .. difficulty .. ") [".. lastInstance .. "]")
+    if instanceName == lastInstance or GetTime() - lastTalentCheck < 5 then
+        -- print("Talent Manager: Skipping instance check to prevent spam [".. lastInstance .. "]")
+        return
+    end
+    lastInstance = instanceName
+    lastTalentCheck = GetTime()
+
     local loadoutName = TalentManager_GetLastLoadout() or ""
     local requiredString = ""
     if instanceType == "raid" then

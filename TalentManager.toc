@@ -2,7 +2,7 @@
 ## Title: Talent Manager
 ## Notes: Stores the last activated talent preset per character
 ## Author: Adam Proctor
-## Version: 1.1
+## Version: 1.1.1
 ## SavedVariablesPerCharacter: TalentManagerDB
 ## SavedVariables: TalentManagerGlobalDB
 
